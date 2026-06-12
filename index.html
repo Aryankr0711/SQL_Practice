@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SQL Practice Arena - Interactive Interview Preparation</title>
+  
+  <!-- CodeMirror CSS -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/material-ocean.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/addon/hint/show-hint.min.css">
+  
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Main Application Wrapper -->
+  <div id="app">
+    
+    <!-- Top Header Navigation -->
+    <header class="glass">
+      <div class="logo-container">
+        <div class="logo-icon">SQL</div>
+        <div class="logo-text">Sandbox Arena</div>
+      </div>
+      
+      <!-- Global Progress Bar in Header -->
+      <div class="header-progress-container">
+        <div class="header-progress-label">Total Progress <span id="header-progress-count">(0/0)</span></div>
+        <div class="progress-track">
+          <div id="global-progress-fill" class="progress-bar-fill"></div>
+        </div>
+        <div id="global-progress-text" class="header-progress-text">0%</div>
+      </div>
+      
+      <div class="header-actions">
+        <button id="dashboard-toggle-btn" class="dashboard-btn">
+          <span>📊</span> Dashboard
+        </button>
+      </div>
+    </header>
+
+    <!-- Workspace Area -->
+    <main class="main-workspace">
+      
+      <!-- Left Sidebar: Questions list & Filters -->
+      <aside id="sidebar-panel" class="sidebar">
+        
+        <!-- Search and Filter Panel -->
+        <div class="sidebar-filters-container">
+          <div class="search-wrapper">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="sidebar-search" class="search-input" placeholder="Search questions...">
+          </div>
+          
+          <div class="difficulty-filter-row">
+            <div class="filter-pill" data-diff="Easy">Easy</div>
+            <div class="filter-pill" data-diff="Medium">Medium</div>
+            <div class="filter-pill" data-diff="Hard">Hard</div>
+          </div>
+          
+          <div class="status-filter-row">
+            <span style="font-size: 12px; color: var(--text-secondary); font-weight: 500;">Status:</span>
+            <select id="status-filter" class="status-filter-select">
+              <option value="all">All Questions</option>
+              <option value="solved">Solved</option>
+              <option value="unsolved">Unsolved</option>
+            </select>
+          </div>
+        </div>
+        
+        <!-- Scrollable Questions Accordion List -->
+        <div id="sidebar-content" class="sidebar-content">
+          <!-- Populated dynamically by app.js -->
+        </div>
+      </aside>
+
+      <!-- Main workspace resizable split panels -->
+      <div id="split-pane" class="split-pane">
+        
+        <!-- Left Panel: Problem Statement & Schema Explorer -->
+        <div id="left-panel" class="split-panel left-panel">
+          
+          <!-- Tabs Navigation -->
+          <div id="left-panel-tabs" class="panel-tabs-header">
+            <div class="tab-buttons">
+              <button class="tab-btn active" data-tab="problem">
+                <span>📝</span> Description
+              </button>
+              <button class="tab-btn" data-tab="schema">
+                <span>🗄️</span> Database Schema
+              </button>
+            </div>
+            
+            <!-- Sidebar Toggle Collapse -->
+            <div id="sidebar-collapse-btn" class="panel-header-action" title="Collapse Sidebar" style="cursor: pointer; font-size: 16px;">
+              👈
+            </div>
+          </div>
+          
+          <!-- Scrollable tab content -->
+          <div class="panel-content-area">
+            <div id="problem-tab-content" style="display: block;">
+              <!-- Populated dynamically by app.js -->
+            </div>
+            <div id="schema-tab-content" style="display: none;">
+              <!-- Populated dynamically by app.js -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Resizing divider handle -->
+        <div id="panel-splitter" class="split-gutter"></div>
+
+        <!-- Right Panel: SQL Code Editor & Console Output -->
+        <div id="right-panel" class="split-panel right-panel">
+          
+          <!-- Top Side: SQL Code Editor -->
+          <div class="right-panel-top">
+            <div class="panel-tabs-header">
+              <div class="editor-controls-row">
+                
+                <!-- Stopwatch Timer -->
+                <div class="stopwatch-container">
+                  <span style="font-size: 13px; color: var(--text-muted);">⏱️</span>
+                  <div id="stopwatch-clock" class="stopwatch-time">00:00</div>
+                  <button id="timer-pause-btn" class="stopwatch-btn" title="Pause Timer">⏸️</button>
+                  <button id="timer-reset-btn" class="stopwatch-btn" title="Reset Timer">🔄</button>
+                </div>
+                
+                <!-- Execution buttons -->
+                <div class="editor-action-buttons">
+                  <button id="btn-reset" class="editor-btn reset" title="Reset Editor Code">
+                    Reset
+                  </button>
+                  <button id="btn-run" class="editor-btn run" title="Run query on mock database (Ctrl+Enter)">
+                    ▶ Run Code
+                  </button>
+                  <button id="btn-submit" class="editor-btn submit" title="Submit and verify solution query">
+                    🚀 Submit
+                  </button>
+                </div>
+              </div>
+            </div>
+            
+            <!-- CodeMirror Editor container -->
+            <div class="editor-container">
+              <textarea id="query-editor"></textarea>
+            </div>
+          </div>
+
+          <!-- Bottom Side: Console Output Tables -->
+          <div class="right-panel-bottom">
+            <div class="console-container">
+              <div id="console-tabs" class="panel-tabs-header">
+                <div class="tab-buttons">
+                  <button class="tab-btn active" data-tab="console">
+                    <span>💻</span> Console Output
+                  </button>
+                  <button class="tab-btn" data-tab="submit">
+                    <span>🚀</span> Submission Result
+                  </button>
+                </div>
+              </div>
+              <div id="console-output" class="console-output-area">
+                <!-- Display outputs dynamically -->
+              </div>
+            </div>
+          </div>
+          
+        </div>
+      </div>
+    </main>
+
+    <!-- Overlay Dashboard Panel: Progress & Stats -->
+    <div id="dashboard-overlay" class="dashboard-overlay">
+      <button id="dashboard-back-btn" class="dashboard-back-btn">
+        <span>←</span> Back to Editor
+      </button>
+      
+      <div class="dashboard-grid">
+        
+        <!-- Left Side: Circular Progress Card -->
+        <div class="stats-summary-card glass">
+          <h2 class="dashboard-section-title">Preparation Overview</h2>
+          
+          <div class="stats-circle-container">
+            <svg class="progress-ring" width="120" height="120">
+              <circle class="progress-ring-circle-bg" stroke-width="8" fill="transparent" r="54" cx="60" cy="60"/>
+              <circle id="dashboard-ring-circle" class="progress-ring-circle" stroke-width="8" stroke-dasharray="339.292" stroke-dashoffset="339.292" fill="transparent" r="54" cx="60" cy="60"/>
+            </svg>
+            <span id="dashboard-percentage-text" class="stats-percentage">0%</span>
+          </div>
+          
+          <div class="stats-grid-2x2">
+            <div class="stat-item-box">
+              <span id="stat-easy-count" class="stat-val easy-text">0/0</span>
+              <span class="stat-lbl">Easy Solved</span>
+            </div>
+            <div class="stat-item-box">
+              <span id="stat-med-count" class="stat-val med-text">0/0</span>
+              <span class="stat-lbl">Medium Solved</span>
+            </div>
+            <div class="stat-item-box">
+              <span id="stat-hard-count" class="stat-val hard-text">0/0</span>
+              <span class="stat-lbl">Hard Solved</span>
+            </div>
+            <div class="stat-item-box">
+              <span id="stat-time-spent" class="stat-val" style="color: var(--purple);">0h 0m</span>
+              <span class="stat-lbl">Total Time Spent</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Right Side: Topic Progress Breakdown -->
+        <div class="topic-breakdown-card glass">
+          <h2 class="dashboard-section-title">Syllabus Progress Breakdown</h2>
+          <div id="topic-list-stats" class="topic-list-stats">
+            <!-- Populated dynamically by app.js -->
+          </div>
+        </div>
+        
+      </div>
+    </div>
+
+    <!-- Notification Toast Popup -->
+    <div id="toast" class="toast"></div>
+
+  </div>
+
+  <!-- sql.js Engine WebAssembly -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+
+  <!-- CodeMirror Editor Scripts -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/sql/sql.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/addon/hint/show-hint.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/addon/hint/sql-hint.min.js"></script>
+
+  <!-- Application Scripts -->
+  <script src="questions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
