@@ -27,7 +27,8 @@ const state = {
   splitterDragging: false,
   difficultyFilter: [],   // ['Easy', 'Medium', 'Hard'] or subset
   statusFilter: 'all',    // 'all', 'solved', 'unsolved'
-  searchQuery: ''
+  searchQuery: '',
+  theme: 'dark'
 };
 
 // Default SQL templates based on difficulty/topic
@@ -63,6 +64,10 @@ function loadStateFromLocalStorage() {
 
   const activeId = localStorage.getItem('sql_practice_active_id');
   if (activeId) state.activeQuestionId = parseInt(activeId);
+
+  const theme = localStorage.getItem('sql_practice_theme');
+  state.theme = theme || 'dark';
+  applyThemeUI();
 }
 
 // Save state to LocalStorage
@@ -72,6 +77,26 @@ function saveStateToLocalStorage() {
   localStorage.setItem('sql_practice_timers', JSON.stringify(state.timers));
   localStorage.setItem('sql_practice_expanded', JSON.stringify(state.expandedTopics));
   localStorage.setItem('sql_practice_active_id', state.activeQuestionId.toString());
+  localStorage.setItem('sql_practice_theme', state.theme);
+}
+
+// Apply theme classes and editor configuration
+function applyThemeUI() {
+  if (state.theme === 'light') {
+    document.body.classList.add('light-theme');
+    const themeIcon = document.getElementById('theme-icon');
+    if (themeIcon) themeIcon.innerText = '🌙';
+    if (state.editor) {
+      state.editor.setOption('theme', 'default');
+    }
+  } else {
+    document.body.classList.remove('light-theme');
+    const themeIcon = document.getElementById('theme-icon');
+    if (themeIcon) themeIcon.innerText = '☀️';
+    if (state.editor) {
+      state.editor.setOption('theme', 'material-ocean');
+    }
+  }
 }
 
 // Initialize sql.js WebAssembly Engine
@@ -110,7 +135,7 @@ function setupCodeEditor() {
   const textarea = document.getElementById('query-editor');
   state.editor = CodeMirror.fromTextArea(textarea, {
     mode: 'text/x-sql',
-    theme: 'material-ocean',
+    theme: state.theme === 'light' ? 'default' : 'material-ocean',
     lineNumbers: true,
     indentWithTabs: false,
     indentUnit: 4,
@@ -644,6 +669,17 @@ function setupEventListeners() {
     if (sidebarTimer) sidebarTimer.innerText = `⏱️ 00:00`;
     showToast('Stopwatch reset for this question.', 'info-toast');
   });
+
+  // Theme controls
+  const themeToggleBtn = document.getElementById('theme-toggle-btn');
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', () => {
+      state.theme = state.theme === 'light' ? 'dark' : 'light';
+      saveStateToLocalStorage();
+      applyThemeUI();
+      showToast(`Switched to ${state.theme} theme`, 'info-toast');
+    });
+  }
 }
 
 // Global Progress Calculations
@@ -745,31 +781,286 @@ function showToast(message, type = 'info-toast') {
   }, 3000);
 }
 
-// SQL helper injections to simulate Postgres/MySQL on SQLite
+// Timezone-independent datetime parser
+function parseDateParts(val) {
+  if (val === null || val === undefined) return null;
+  const str = String(val).trim();
+  // Formats: YYYY-MM-DD or YYYY-MM-DD HH:MM:SS or YYYY-MM-DDTHH:MM:SS
+  const match = str.match(/^(\d{4})-(\d{2})-(\d{2})(?:[\sT]+(\d{2}):(\d{2}):(\d{2}))?/);
+  if (!match) {
+    const d = new Date(str);
+    if (isNaN(d.getTime())) return null;
+    return {
+      year: d.getUTCFullYear(),
+      month: d.getUTCMonth() + 1,
+      day: d.getUTCDate(),
+      hour: d.getUTCHours(),
+      minute: d.getUTCMinutes(),
+      second: d.getUTCSeconds(),
+      jsDate: d
+    };
+  }
+  const year = parseInt(match[1], 10);
+  const month = parseInt(match[2], 10);
+  const day = parseInt(match[3], 10);
+  const hour = match[4] ? parseInt(match[4], 10) : 0;
+  const minute = match[5] ? parseInt(match[5], 10) : 0;
+  const second = match[6] ? parseInt(match[6], 10) : 0;
+  return {
+    year,
+    month,
+    day,
+    hour,
+    minute,
+    second,
+    jsDate: new Date(Date.UTC(year, month - 1, day, hour, minute, second))
+  };
+}
+
+// Preprocess SQL from MySQL dialect to SQLite compatible format
+function preprocessSqlForSqlite(sql) {
+  if (!sql) return sql;
+  let processed = sql;
+  
+  // 1. Replace DATE_ADD/ADDDATE(date, INTERVAL expr unit)
+  processed = processed.replace(
+    /(DATE_ADD|ADDDATE)\s*\(\s*([\s\S]*?)\s*,\s*INTERVAL\s+([\s\S]*?)\s+(YEAR|MONTH|DAY|HOUR|MINUTE|SECOND|WEEK)s?\s*\)/gi,
+    "DATE_ADD_FN($2, $3, '$4')"
+  );
+  
+  // 2. Replace DATE_SUB/SUBDATE(date, INTERVAL expr unit)
+  processed = processed.replace(
+    /(DATE_SUB|SUBDATE)\s*\(\s*([\s\S]*?)\s*,\s*INTERVAL\s+([\s\S]*?)\s+(YEAR|MONTH|DAY|HOUR|MINUTE|SECOND|WEEK)s?\s*\)/gi,
+    "DATE_SUB_FN($2, $3, '$4')"
+  );
+  
+  // 3. Replace expression + INTERVAL expr unit
+  processed = processed.replace(
+    /([a-zA-Z0-9_\.\'`"()\-]+)\s*\+\s*INTERVAL\s+([a-zA-Z0-9_\.\'`"()\-]+)\s+(YEAR|MONTH|DAY|HOUR|MINUTE|SECOND|WEEK)s?/gi,
+    "DATE_ADD_FN($1, $2, '$3')"
+  );
+  
+  // 4. Replace expression - INTERVAL expr unit
+  processed = processed.replace(
+    /([a-zA-Z0-9_\.\'`"()\-]+)\s*-\s*INTERVAL\s+([a-zA-Z0-9_\.\'`"()\-]+)\s+(YEAR|MONTH|DAY|HOUR|MINUTE|SECOND|WEEK)s?/gi,
+    "DATE_SUB_FN($1, $2, '$3')"
+  );
+
+  // 5. Replace TIMESTAMPDIFF(unit, dt1, dt2)
+  processed = processed.replace(
+    /TIMESTAMPDIFF\s*\(\s*(YEAR|MONTH|DAY|HOUR|MINUTE|SECOND|WEEK)\s*,\s*([\s\S]*?)\s*,\s*([\s\S]*?)\s*\)/gi,
+    "TIMESTAMPDIFF_FN('$1', $2, $3)"
+  );
+
+  // 6. Replace CAST(x AS SIGNED [INTEGER]) / CAST(x AS UNSIGNED [INTEGER])
+  processed = processed.replace(/CAST\s*\(\s*([\s\S]*?)\s+AS\s+(SIGNED|UNSIGNED)(?:\s+INTEGER)?\s*\)/gi, "CAST($1 AS INTEGER)");
+  
+  return processed;
+}
+
+// SQL helper injections to simulate MySQL on SQLite
 function injectCustomSqlFunctions(db) {
-  // 1. CONCAT
+  // CONCAT
   db.create_function("concat", (...args) => {
     return args.map(a => a === null ? '' : String(a)).join('');
   });
 
-  // 2. DATEDIFF (returns diff in days)
+  // CONCAT_WS
+  db.create_function("concat_ws", (separator, ...args) => {
+    if (separator === null) return null;
+    return args.filter(a => a !== null).map(String).join(separator);
+  });
+
+  // DATEDIFF
   db.create_function("datediff", (val1, val2) => {
-    if (val1 === null || val2 === null) return null;
-    const d1 = new Date(val1);
-    const d2 = new Date(val2);
-    if (isNaN(d1) || isNaN(d2)) return null;
-    const ms = d1.getTime() - d2.getTime();
-    return Math.floor(ms / (1000 * 60 * 60 * 24));
+    const p1 = parseDateParts(val1);
+    const p2 = parseDateParts(val2);
+    if (!p1 || !p2) return null;
+    const t1 = Date.UTC(p1.year, p1.month - 1, p1.day);
+    const t2 = Date.UTC(p2.year, p2.month - 1, p2.day);
+    return Math.round((t1 - t2) / (1000 * 60 * 60 * 24));
   });
 
-  // 3. NOW / CURRENT_TIMESTAMP alias
+  // NOW
   db.create_function("now", () => {
-    return new Date().toISOString().slice(0, 19).replace('T', ' ');
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
   });
 
-  // 4. IFNULL / COALESCE mapping (SQLite already has coalece, let's map ifnull)
+  // CURDATE
+  db.create_function("curdate", () => {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  });
+
+  // IFNULL
   db.create_function("ifnull", (val, fallback) => {
     return val === null ? fallback : val;
+  });
+
+  // YEAR / MONTH / DAY / DAYOFMONTH / HOUR / DAYOFWEEK
+  db.create_function("year", (val) => {
+    const parts = parseDateParts(val);
+    return parts ? parts.year : null;
+  });
+  db.create_function("month", (val) => {
+    const parts = parseDateParts(val);
+    return parts ? parts.month : null;
+  });
+  db.create_function("day", (val) => {
+    const parts = parseDateParts(val);
+    return parts ? parts.day : null;
+  });
+  db.create_function("dayofmonth", (val) => {
+    const parts = parseDateParts(val);
+    return parts ? parts.day : null;
+  });
+  db.create_function("hour", (val) => {
+    const parts = parseDateParts(val);
+    return parts ? parts.hour : null;
+  });
+  db.create_function("dayofweek", (val) => {
+    const parts = parseDateParts(val);
+    if (!parts) return null;
+    return parts.jsDate.getUTCDay() + 1;
+  });
+
+  // DATE_FORMAT
+  db.create_function("date_format", (val, fmt) => {
+    const parts = parseDateParts(val);
+    if (!parts || !fmt) return null;
+    
+    let result = fmt;
+    const pad = (num, len = 2) => String(num).padStart(len, '0');
+    const wday = parts.jsDate.getUTCDay();
+    
+    const replacements = {
+      '%Y': String(parts.year),
+      '%y': String(parts.year).slice(-2),
+      '%m': pad(parts.month),
+      '%c': String(parts.month),
+      '%d': pad(parts.day),
+      '%e': String(parts.day),
+      '%H': pad(parts.hour),
+      '%i': pad(parts.minute),
+      '%s': pad(parts.second),
+      '%w': String(wday)
+    };
+    
+    for (const [key, value] of Object.entries(replacements)) {
+      result = result.split(key).join(value);
+    }
+    
+    return result;
+  });
+
+  // SUBSTRING
+  db.create_function("substring", (str, pos, len) => {
+    if (str === null || str === undefined) return null;
+    const s = String(str);
+    const start = pos < 0 ? s.length + pos : pos - 1;
+    if (len !== undefined && len !== null) {
+      return s.substring(start, start + len);
+    }
+    return s.substring(start);
+  });
+
+  // LCASE / UCASE
+  db.create_function("lcase", (val) => val === null ? null : String(val).toLowerCase());
+  db.create_function("ucase", (val) => val === null ? null : String(val).toUpperCase());
+
+  // DATE_ADD_FN
+  function addDateInterval(dateVal, expr, unit) {
+    const parts = parseDateParts(dateVal);
+    if (!parts) return null;
+    
+    const num = parseInt(expr, 10);
+    if (isNaN(num)) return null;
+    
+    const d = parts.jsDate;
+    const u = unit.toUpperCase();
+    
+    if (u === 'YEAR') {
+      d.setUTCFullYear(d.getUTCFullYear() + num);
+    } else if (u === 'MONTH') {
+      d.setUTCMonth(d.getUTCMonth() + num);
+    } else if (u === 'DAY') {
+      d.setUTCDate(d.getUTCDate() + num);
+    } else if (u === 'WEEK') {
+      d.setUTCDate(d.getUTCDate() + num * 7);
+    } else if (u === 'HOUR') {
+      d.setUTCHours(d.getUTCHours() + num);
+    } else if (u === 'MINUTE') {
+      d.setUTCMinutes(d.getUTCMinutes() + num);
+    } else if (u === 'SECOND') {
+      d.setUTCSeconds(d.getUTCSeconds() + num);
+    } else {
+      return null;
+    }
+    
+    const pad = (n) => String(n).padStart(2, '0');
+    const dateStr = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+    if (parts.hour === 0 && parts.minute === 0 && parts.second === 0) {
+      return dateStr;
+    }
+    return `${dateStr} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+  }
+
+  db.create_function("date_add_fn", (dateVal, expr, unit) => {
+    return addDateInterval(dateVal, expr, unit);
+  });
+
+  db.create_function("date_sub_fn", (dateVal, expr, unit) => {
+    return addDateInterval(dateVal, -parseInt(expr, 10), unit);
+  });
+
+  // TIMESTAMPDIFF_FN
+  db.create_function("timestampdiff_fn", (unit, dt1, dt2) => {
+    const p1 = parseDateParts(dt1);
+    const p2 = parseDateParts(dt2);
+    if (!p1 || !p2) return null;
+    
+    const u = unit.toUpperCase();
+    const d1 = p1.jsDate;
+    const d2 = p2.jsDate;
+    
+    if (u === 'YEAR') {
+      let years = d2.getUTCFullYear() - d1.getUTCFullYear();
+      const m1 = d1.getUTCMonth(), m2 = d2.getUTCMonth();
+      const day1 = d1.getUTCDate(), day2 = d2.getUTCDate();
+      if (m2 < m1 || (m2 === m1 && day2 < day1)) {
+        years--;
+      }
+      return years;
+    }
+    if (u === 'MONTH') {
+      let months = (d2.getUTCFullYear() - d1.getUTCFullYear()) * 12 + (d2.getUTCMonth() - d1.getUTCMonth());
+      const day1 = d1.getUTCDate(), day2 = d2.getUTCDate();
+      if (day2 < day1) {
+        months--;
+      }
+      return months;
+    }
+    
+    const diffMs = d2.getTime() - d1.getTime();
+    if (u === 'DAY') {
+      return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    }
+    if (u === 'WEEK') {
+      return Math.floor(diffMs / (1000 * 60 * 60 * 24 * 7));
+    }
+    if (u === 'HOUR') {
+      return Math.floor(diffMs / (1000 * 60 * 60));
+    }
+    if (u === 'MINUTE') {
+      return Math.floor(diffMs / (1000 * 60));
+    }
+    if (u === 'SECOND') {
+      return Math.floor(diffMs / 1000);
+    }
+    return null;
   });
 }
 
@@ -784,13 +1075,15 @@ function evaluateQuery(userQuery, question) {
     db.run(scenario.schemaSql);
 
     // 2. Run expected solution SQL query
-    const refResult = db.exec(question.solutionSql);
+    const preprocessedSolutionSql = preprocessSqlForSqlite(question.solutionSql);
+    const refResult = db.exec(preprocessedSolutionSql);
 
     // 3. Run user query
     let userResult;
     const userStartTime = performance.now();
     try {
-      userResult = db.exec(userQuery);
+      const preprocessedUserSql = preprocessSqlForSqlite(userQuery);
+      userResult = db.exec(preprocessedUserSql);
     } catch (err) {
       return {
         success: false,

@@ -678,8 +678,8 @@ const QUESTIONS = [
     difficulty: "Medium",
     title: "Employees and Managers",
     scenario: "hr",
-    description: "Retrieve each employee's full name alongside their manager's full name. Output the employee's name as `employee_name` (e.g. first_name and last_name concatenated with a space) and manager's name as `manager_name`. Exclude the CEO (who has no manager).",
-    solutionSql: "SELECT (e.first_name || ' ' || e.last_name) AS employee_name, (m.first_name || ' ' || m.last_name) AS manager_name FROM employees e JOIN employees m ON e.manager_id = m.employee_id;",
+    description: "Retrieve each employee's full name alongside their manager's full name. Output the employee's name as `employee_name` (e.g. first_name and last_name concatenated with a space) and manager's name as `manager_name`. Exclude the CEO (who has no manager). Hint: In MySQL, you can use `CONCAT(first_name, ' ', last_name)` for concatenation.",
+    solutionSql: "SELECT CONCAT(e.first_name, ' ', e.last_name) AS employee_name, CONCAT(m.first_name, ' ', m.last_name) AS manager_name FROM employees e JOIN employees m ON e.manager_id = m.employee_id;",
     ordered: false
   },
   {
@@ -728,8 +728,8 @@ const QUESTIONS = [
     difficulty: "Hard",
     title: "Employees Earning More Than Manager",
     scenario: "hr",
-    description: "Write a query to find employees who earn more than their direct managers. Return employee's name as `employee_name`, their salary as `employee_salary`, their manager's name as `manager_name`, and manager's salary as `manager_salary`.",
-    solutionSql: "SELECT (e.first_name || ' ' || e.last_name) AS employee_name, e.salary AS employee_salary, (m.first_name || ' ' || m.last_name) AS manager_name, m.salary AS manager_salary FROM employees e JOIN employees m ON e.manager_id = m.employee_id WHERE e.salary > m.salary;",
+    description: "Write a query to find employees who earn more than their direct managers. Return employee's name as `employee_name`, their salary as `employee_salary`, their manager's name as `manager_name`, and manager's salary as `manager_salary`. Hint: Use `CONCAT(first_name, ' ', last_name)` to combine the names in MySQL.",
+    solutionSql: "SELECT CONCAT(e.first_name, ' ', e.last_name) AS employee_name, e.salary AS employee_salary, CONCAT(m.first_name, ' ', m.last_name) AS manager_name, m.salary AS manager_salary FROM employees e JOIN employees m ON e.manager_id = m.employee_id WHERE e.salary > m.salary;",
     ordered: false
   },
   {
@@ -1168,8 +1168,8 @@ const QUESTIONS = [
     difficulty: "Easy",
     title: "Full Name Concatenation",
     scenario: "hr",
-    description: "Concatenate employee first names and last names into a single column named `full_name`, separated by a space. Return the column along with their `email`.",
-    solutionSql: "SELECT (first_name || ' ' || last_name) AS full_name, email FROM employees;",
+    description: "Concatenate employee first names and last names into a single column named `full_name`, separated by a space. Return the column along with their `email`. Hint: Use `CONCAT()` in MySQL.",
+    solutionSql: "SELECT CONCAT(first_name, ' ', last_name) AS full_name, email FROM employees;",
     ordered: false
   },
   {
@@ -1178,8 +1178,8 @@ const QUESTIONS = [
     difficulty: "Easy",
     title: "Lowercase Email Directory",
     scenario: "hr",
-    description: "Convert all employee emails to lowercase. Output employee's name as `employee_name` and the lowercase email as `email_lowercase`.",
-    solutionSql: "SELECT (first_name || ' ' || last_name) AS employee_name, LOWER(email) AS email_lowercase FROM employees;",
+    description: "Convert all employee emails to lowercase. Output employee's name as `employee_name` and the lowercase email as `email_lowercase`. Hint: Use `CONCAT()` for combining names and `LOWER()` for text conversion.",
+    solutionSql: "SELECT CONCAT(first_name, ' ', last_name) AS employee_name, LOWER(email) AS email_lowercase FROM employees;",
     ordered: false
   },
   {
@@ -1198,7 +1198,7 @@ const QUESTIONS = [
     difficulty: "Medium",
     title: "Domain Extraction",
     scenario: "analytics",
-    description: "Extract the email domain name from the `email` column in the `users` table. (e.g. for 'john@gmail.com', extract 'gmail.com'). Hint: Use substring-like parsing. In SQLite, you can use `SUBSTR(email, INSTR(email, '@') + 1)` to extract characters after '@'. Return `username` and `email_domain`.",
+    description: "Extract the email domain name from the `email` column in the `users` table. (e.g. for 'john@gmail.com', extract 'gmail.com'). Hint: Use substring-like parsing. In MySQL, you can use `SUBSTR(email, INSTR(email, '@') + 1)` to extract characters after '@'. Return `username` and `email_domain`.",
     solutionSql: "SELECT username, SUBSTR(email, INSTR(email, '@') + 1) AS email_domain FROM users;",
     ordered: false
   },
@@ -1208,8 +1208,8 @@ const QUESTIONS = [
     difficulty: "Medium",
     title: "Masking Customer Emails",
     scenario: "ecommerce",
-    description: "Write a query to partially mask customer emails. Output the first 3 characters, followed by '***', and then the domain. E.g., 'alice.smith@email.com' -> 'ali***email.com'. Return `customer_id` and the masked email as `masked_email`.",
-    solutionSql: "SELECT customer_id, (SUBSTR(email, 1, 3) || '***' || SUBSTR(email, INSTR(email, '@') + 1)) AS masked_email FROM customers;",
+    description: "Write a query to partially mask customer emails. Output the first 3 characters, followed by '***', and then the domain. E.g., 'alice.smith@email.com' -> 'ali***email.com'. Return `customer_id` and the masked email as `masked_email`. Hint: Combine strings using `CONCAT()` in MySQL.",
+    solutionSql: "SELECT customer_id, CONCAT(SUBSTR(email, 1, 3), '***', SUBSTR(email, INSTR(email, '@') + 1)) AS masked_email FROM customers;",
     ordered: false
   },
   {
@@ -1218,8 +1218,8 @@ const QUESTIONS = [
     difficulty: "Medium",
     title: "Standardized Directory Format",
     scenario: "hr",
-    description: "Format employee names into a directory standard: `LastName, FirstInitial.` (e.g. 'King, S.'). Return the formatted string as `directory_name`.",
-    solutionSql: "SELECT (last_name || ', ' || SUBSTR(first_name, 1, 1) || '.') AS directory_name FROM employees;",
+    description: "Format employee names into a directory standard: `LastName, FirstInitial.` (e.g. 'King, S.'). Return the formatted string as `directory_name`. Hint: Use `CONCAT()` in MySQL.",
+    solutionSql: "SELECT CONCAT(last_name, ', ', SUBSTR(first_name, 1, 1), '.') AS directory_name FROM employees;",
     ordered: false
   },
   {
@@ -1228,8 +1228,8 @@ const QUESTIONS = [
     difficulty: "Hard",
     title: "Product Category Cleansing",
     scenario: "ecommerce",
-    description: "Construct a query that formats product identifiers. Return the `product_name`, and a code as `product_code` consisting of: first 3 characters of the category in uppercase, a hyphen '-', and the product price rounded to a whole number. E.g. category 'Electronics' and price 999.99 -> 'ELE-1000'.",
-    solutionSql: "SELECT product_name, (UPPER(SUBSTR(category, 1, 3)) || '-' || CAST(ROUND(price) AS INTEGER)) AS product_code FROM products;",
+    description: "Construct a query that formats product identifiers. Return the `product_name`, and a code as `product_code` consisting of: first 3 characters of the category in uppercase, a hyphen '-', and the product price rounded to a whole number. E.g. category 'Electronics' and price 999.99 -> 'ELE-1000'. Hint: Use `CONCAT()` and `CAST(... AS SIGNED)` in MySQL.",
+    solutionSql: "SELECT product_name, CONCAT(UPPER(SUBSTR(category, 1, 3)), '-', CAST(ROUND(price) AS SIGNED)) AS product_code FROM products;",
     ordered: false
   },
   {
@@ -1238,8 +1238,8 @@ const QUESTIONS = [
     difficulty: "Hard",
     title: "Clean String Substitutions",
     scenario: "social",
-    description: "Generate a snippet preview for tweets. If the tweet text is longer than 20 characters, truncate it to 17 characters and append '...'. Otherwise, keep the original text. Return `tweet_id` and the snippet as `tweet_preview`.",
-    solutionSql: "SELECT tweet_id, CASE WHEN LENGTH(tweet_text) > 20 THEN SUBSTR(tweet_text, 1, 17) || '...' ELSE tweet_text END AS tweet_preview FROM tweets;",
+    description: "Generate a snippet preview for tweets. If the tweet text is longer than 20 characters, truncate it to 17 characters and append '...'. Otherwise, keep the original text. Return `tweet_id` and the snippet as `tweet_preview`. Hint: Use `CONCAT()` in MySQL to append the dots.",
+    solutionSql: "SELECT tweet_id, CASE WHEN LENGTH(tweet_text) > 20 THEN CONCAT(SUBSTR(tweet_text, 1, 17), '...') ELSE tweet_text END AS tweet_preview FROM tweets;",
     ordered: false
   },
 
@@ -1252,8 +1252,8 @@ const QUESTIONS = [
     difficulty: "Easy",
     title: "Order Year and Month Extraction",
     scenario: "ecommerce",
-    description: "Extract the year and month from each order's date. Return `order_id`, original `order_date`, the year as `order_year`, and the month (as numeric) as `order_month`. Hint: In SQLite, you can use `strftime('%Y', order_date)` and `strftime('%m', order_date)`.",
-    solutionSql: "SELECT order_id, order_date, strftime('%Y', order_date) AS order_year, CAST(strftime('%m', order_date) AS INTEGER) AS order_month FROM orders;",
+    description: "Extract the year and month from each order's date. Return `order_id`, original `order_date`, the year as `order_year`, and the month (as numeric) as `order_month`. Hint: In MySQL, you can use `YEAR(order_date)` and `MONTH(order_date)`.",
+    solutionSql: "SELECT order_id, order_date, YEAR(order_date) AS order_year, MONTH(order_date) AS order_month FROM orders;",
     ordered: false
   },
   {
@@ -1272,8 +1272,8 @@ const QUESTIONS = [
     difficulty: "Easy",
     title: "Tenure Milestones Listing",
     scenario: "hr",
-    description: "Find the work anniversary dates for employees. Return `first_name`, `last_name`, `hire_date`, and the exact date of their 5-year work anniversary as `anniversary_5_year`. Hint: In SQLite, you can add years using date modifiers: `date(hire_date, '+5 years')`.",
-    solutionSql: "SELECT first_name, last_name, hire_date, date(hire_date, '+5 years') AS anniversary_5_year FROM employees;",
+    description: "Find the work anniversary dates for employees. Return `first_name`, `last_name`, `hire_date`, and the exact date of their 5-year work anniversary as `anniversary_5_year`. Hint: In MySQL, you can add years using `DATE_ADD(hire_date, INTERVAL 5 YEAR)`.",
+    solutionSql: "SELECT first_name, last_name, hire_date, DATE_ADD(hire_date, INTERVAL 5 YEAR) AS anniversary_5_year FROM employees;",
     ordered: false
   },
   {
@@ -1282,8 +1282,8 @@ const QUESTIONS = [
     difficulty: "Medium",
     title: "Order Processing Duration",
     scenario: "ecommerce",
-    description: "Calculate the processing duration in days for each return. This is the difference in days between the return date and the original order's placement date. Return `return_id`, `order_id`, and `days_to_return`. Hint: Use `julianday(r.return_date) - julianday(o.order_date)` cast to an integer.",
-    solutionSql: "SELECT r.return_id, o.order_id, CAST(julianday(r.return_date) - julianday(o.order_date) AS INTEGER) AS days_to_return FROM returns r JOIN order_items oi ON r.order_item_id = oi.order_item_id JOIN orders o ON oi.order_id = o.order_id;",
+    description: "Calculate the processing duration in days for each return. This is the difference in days between the return date and the original order's placement date. Return `return_id`, `order_id`, and `days_to_return`. Hint: Use `DATEDIFF(r.return_date, o.order_date)` in MySQL.",
+    solutionSql: "SELECT r.return_id, o.order_id, DATEDIFF(r.return_date, o.order_date) AS days_to_return FROM returns r JOIN order_items oi ON r.order_item_id = oi.order_item_id JOIN orders o ON oi.order_id = o.order_id;",
     ordered: false
   },
   {
@@ -1292,8 +1292,8 @@ const QUESTIONS = [
     difficulty: "Medium",
     title: "Hiring Trends Analysis",
     scenario: "hr",
-    description: "Determine hiring trends by checking how many employees were hired in each day of the week. Return the day of the week (0-6, where 0 is Sunday) as `day_of_week` and the headcount as `hired_count`. Sort by day of week. Hint: In SQLite, `strftime('%w', hire_date)` yields the weekday.",
-    solutionSql: "SELECT CAST(strftime('%w', hire_date) AS INTEGER) AS day_of_week, COUNT(*) AS hired_count FROM employees GROUP BY day_of_week ORDER BY day_of_week ASC;",
+    description: "Determine hiring trends by checking how many employees were hired in each day of the week. Return the day of the week (0-6, where 0 is Sunday) as `day_of_week` and the headcount as `hired_count`. Sort by day of week. Hint: In MySQL, `DAYOFWEEK(hire_date) - 1` yields the weekday.",
+    solutionSql: "SELECT (DAYOFWEEK(hire_date) - 1) AS day_of_week, COUNT(*) AS hired_count FROM employees GROUP BY day_of_week ORDER BY day_of_week ASC;",
     ordered: true
   },
   {
@@ -1302,8 +1302,8 @@ const QUESTIONS = [
     difficulty: "Medium",
     title: "Tenure in Months",
     scenario: "hr",
-    description: "Calculate the tenure of each employee in months as of '2026-06-01'. Round to the nearest whole integer. Return `first_name`, `last_name`, and `tenure_months`. Formula: `(julianday('2026-06-01') - julianday(hire_date)) / 30.4375` rounded.",
-    solutionSql: "SELECT first_name, last_name, ROUND((julianday('2026-06-01') - julianday(hire_date)) / 30.4375) AS tenure_months FROM employees;",
+    description: "Calculate the tenure of each employee in months as of '2026-06-01'. Round to the nearest whole integer. Return `first_name`, `last_name`, and `tenure_months`. Formula: Use `TIMESTAMPDIFF(MONTH, hire_date, '2026-06-01')`.",
+    solutionSql: "SELECT first_name, last_name, TIMESTAMPDIFF(MONTH, hire_date, '2026-06-01') AS tenure_months FROM employees;",
     ordered: false
   },
   {
@@ -1312,8 +1312,8 @@ const QUESTIONS = [
     difficulty: "Hard",
     title: "Second Login Within 48 Hours",
     scenario: "analytics",
-    description: "Find users who successfully logged in twice within a 48-hour window. Show `user_id` and the two login timestamps as `login_time_1` and `login_time_2` where `login_time_1 < login_time_2` and they are less than or equal to 48 hours apart. Hint: use `julianday(l2.login_timestamp) - julianday(l1.login_timestamp) <= 2`.",
-    solutionSql: "SELECT DISTINCT l1.user_id, l1.login_timestamp AS login_time_1, l2.login_timestamp AS login_time_2 FROM logins l1 JOIN logins l2 ON l1.user_id = l2.user_id AND l1.login_id < l2.login_id WHERE l1.success = 1 AND l2.success = 1 AND (julianday(l2.login_timestamp) - julianday(l1.login_timestamp)) <= 2;",
+    description: "Find users who successfully logged in twice within a 48-hour window. Show `user_id` and the two login timestamps as `login_time_1` and `login_time_2` where `login_time_1 < login_time_2` and they are less than or equal to 48 hours apart. Hint: use `TIMESTAMPDIFF(HOUR, l1.login_timestamp, l2.login_timestamp) <= 48`.",
+    solutionSql: "SELECT DISTINCT l1.user_id, l1.login_timestamp AS login_time_1, l2.login_timestamp AS login_time_2 FROM logins l1 JOIN logins l2 ON l1.user_id = l2.user_id AND l1.login_id < l2.login_id WHERE l1.success = 1 AND l2.success = 1 AND TIMESTAMPDIFF(HOUR, l1.login_timestamp, l2.login_timestamp) <= 48;",
     ordered: false
   },
   {
@@ -1322,8 +1322,8 @@ const QUESTIONS = [
     difficulty: "Hard",
     title: "Signup Month Cohorts",
     scenario: "ecommerce",
-    description: "Write a query to group customers by their signup cohort (Year-Month, e.g. '2025-04') and find the total spending of customers in each cohort. Return `cohort_month`, `customer_count`, and `total_spent`.",
-    solutionSql: "WITH Cohorts AS (SELECT customer_id, strftime('%Y-%m', signup_date) AS cohort_month FROM customers) SELECT c.cohort_month, COUNT(DISTINCT c.customer_id) AS customer_count, COALESCE(SUM(o.total_amount), 0.00) AS total_spent FROM Cohorts c LEFT JOIN orders o ON c.customer_id = o.customer_id GROUP BY c.cohort_month;",
+    description: "Write a query to group customers by their signup cohort (Year-Month, e.g. '2025-04') and find the total spending of customers in each cohort. Return `cohort_month`, `customer_count`, and `total_spent`. Hint: In MySQL, you can format dates using `DATE_FORMAT(signup_date, '%Y-%m')`.",
+    solutionSql: "WITH Cohorts AS (SELECT customer_id, DATE_FORMAT(signup_date, '%Y-%m') AS cohort_month FROM customers) SELECT c.cohort_month, COUNT(DISTINCT c.customer_id) AS customer_count, COALESCE(SUM(o.total_amount), 0.00) AS total_spent FROM Cohorts c LEFT JOIN orders o ON c.customer_id = o.customer_id GROUP BY c.cohort_month;",
     ordered: false
   },
   {
@@ -1332,8 +1332,8 @@ const QUESTIONS = [
     difficulty: "Hard",
     title: "Mid-Month Registrations Review",
     scenario: "analytics",
-    description: "Find users who signed up in the middle of any month (day of month between 10 and 20 inclusive). Return their `user_id`, `username`, and `signup_date`, sorted by `signup_date` ascending. Hint: In SQLite, `strftime('%d', signup_date)` gets the day of month.",
-    solutionSql: "SELECT user_id, username, signup_date FROM users WHERE CAST(strftime('%d', signup_date) AS INTEGER) BETWEEN 10 AND 20 ORDER BY signup_date ASC;",
+    description: "Find users who signed up in the middle of any month (day of month between 10 and 20 inclusive). Return their `user_id`, `username`, and `signup_date`, sorted by `signup_date` ascending. Hint: In MySQL, `DAY(signup_date)` gets the day of month.",
+    solutionSql: "SELECT user_id, username, signup_date FROM users WHERE DAY(signup_date) BETWEEN 10 AND 20 ORDER BY signup_date ASC;",
     ordered: true
   },
   {
@@ -1342,8 +1342,8 @@ const QUESTIONS = [
     difficulty: "Hard",
     title: "Monthly Transaction Growth Rates",
     scenario: "finance",
-    description: "Calculate month-over-month growth of transaction amounts for account 10001. First calculate total monthly withdraw/deposit net amounts for 2025. Then calculate the growth rate as `(current_month - prev_month) * 100.0 / prev_month`. Return `month` (e.g. '2025-01'), `monthly_net`, and `growth_rate`.",
-    solutionSql: "WITH MonthlyNet AS (SELECT strftime('%Y-%m', transaction_timestamp) AS month, SUM(CASE WHEN transaction_type = 'Deposit' THEN amount ELSE -amount END) AS net_val FROM transactions WHERE account_id = 10001 GROUP BY month), RankedMonthly AS (SELECT month, net_val, LAG(net_val) OVER (ORDER BY month ASC) AS prev_net_val FROM MonthlyNet) SELECT month, net_val AS monthly_net, ((net_val - prev_net_val) * 100.0 / prev_net_val) AS growth_rate FROM RankedMonthly;",
+    description: "Calculate month-over-month growth of transaction amounts for account 10001. First calculate total monthly withdraw/deposit net amounts for 2025. Then calculate the growth rate as `(current_month - prev_month) * 100.0 / prev_month`. Return `month` (e.g. '2025-01'), `monthly_net`, and `growth_rate`. Hint: Use `DATE_FORMAT(transaction_timestamp, '%Y-%m')` to group transactions by month.",
+    solutionSql: "WITH MonthlyNet AS (SELECT DATE_FORMAT(transaction_timestamp, '%Y-%m') AS month, SUM(CASE WHEN transaction_type = 'Deposit' THEN amount ELSE -amount END) AS net_val FROM transactions WHERE account_id = 10001 GROUP BY month), RankedMonthly AS (SELECT month, net_val, LAG(net_val) OVER (ORDER BY month ASC) AS prev_net_val FROM MonthlyNet) SELECT month, net_val AS monthly_net, ((net_val - prev_net_val) * 100.0 / prev_net_val) AS growth_rate FROM RankedMonthly;",
     ordered: true
   },
 
@@ -1386,8 +1386,8 @@ const QUESTIONS = [
     difficulty: "Medium",
     title: "Union All Global Contacts",
     scenario: "hr",
-    description: "Generate a list of contacts with titles. Combine employees and customers. Employees should have the title 'Staff' and customers should have the title 'Client'. Return `full_name`, `email`, and `contact_type` using `UNION ALL`.",
-    solutionSql: "SELECT (first_name || ' ' || last_name) AS full_name, email, 'Staff' AS contact_type FROM employees UNION ALL SELECT (first_name || ' ' || last_name) AS full_name, email, 'Client' AS contact_type FROM customers;",
+    description: "Generate a list of contacts with titles. Combine employees and customers. Employees should have the title 'Staff' and customers should have the title 'Client'. Return `full_name`, `email`, and `contact_type` using `UNION ALL`. Hint: Combine names using `CONCAT()` in MySQL.",
+    solutionSql: "SELECT CONCAT(first_name, ' ', last_name) AS full_name, email, 'Staff' AS contact_type FROM employees UNION ALL SELECT CONCAT(first_name, ' ', last_name) AS full_name, email, 'Client' AS contact_type FROM customers;",
     ordered: false
   },
   {
@@ -1504,8 +1504,8 @@ const QUESTIONS = [
     difficulty: "Easy",
     title: "Daily Active Users (DAU)",
     scenario: "analytics",
-    description: "Calculate the Daily Active Users (DAU) for each day views were recorded. Daily active users is the count of distinct users who visited any page on a given day. Return the `view_date` (format 'YYYY-MM-DD') and `active_users`.",
-    solutionSql: "SELECT strftime('%Y-%m-%d', view_timestamp) AS view_date, COUNT(DISTINCT user_id) AS active_users FROM page_views GROUP BY view_date;",
+    description: "Calculate the Daily Active Users (DAU) for each day views were recorded. Daily active users is the count of distinct users who visited any page on a given day. Return the `view_date` (format 'YYYY-MM-DD') and `active_users`. Hint: In MySQL, use `DATE(view_timestamp)` to get the date part.",
+    solutionSql: "SELECT DATE(view_timestamp) AS view_date, COUNT(DISTINCT user_id) AS active_users FROM page_views GROUP BY view_date;",
     ordered: false
   },
   {
@@ -1524,8 +1524,8 @@ const QUESTIONS = [
     difficulty: "Medium",
     title: "Customer Cohort Retention Rate",
     scenario: "analytics",
-    description: "Calculate the percentage of users who signed up in May 2026 and returned to log in at least once in a subsequent day. Return the count of May signups as `signup_count`, returning users as `returned_count`, and retention rate as `retention_pct`.",
-    solutionSql: "WITH MaySignups AS (SELECT user_id, signup_date FROM users WHERE signup_date LIKE '2026-05-%'), ReturningUsers AS (SELECT DISTINCT l.user_id FROM logins l JOIN MaySignups s ON l.user_id = s.user_id WHERE l.success = 1 AND strftime('%Y-%m-%d', l.login_timestamp) > s.signup_date) SELECT (SELECT COUNT(*) FROM MaySignups) AS signup_count, (SELECT COUNT(*) FROM ReturningUsers) AS returned_count, ((SELECT COUNT(*) FROM ReturningUsers) * 100.0 / (SELECT COUNT(*) FROM MaySignups)) AS retention_pct;",
+    description: "Calculate the percentage of users who signed up in May 2026 and returned to log in at least once in a subsequent day. Return the count of May signups as `signup_count`, returning users as `returned_count`, and retention rate as `retention_pct`. Hint: In MySQL, use `DATE(login_timestamp)` to compare dates.",
+    solutionSql: "WITH MaySignups AS (SELECT user_id, signup_date FROM users WHERE signup_date LIKE '2026-05-%'), ReturningUsers AS (SELECT DISTINCT l.user_id FROM logins l JOIN MaySignups s ON l.user_id = s.user_id WHERE l.success = 1 AND DATE(l.login_timestamp) > s.signup_date) SELECT (SELECT COUNT(*) FROM MaySignups) AS signup_count, (SELECT COUNT(*) FROM ReturningUsers) AS returned_count, ((SELECT COUNT(*) FROM ReturningUsers) * 100.0 / (SELECT COUNT(*) FROM MaySignups)) AS retention_pct;",
     ordered: false
   },
   {
@@ -1554,8 +1554,8 @@ const QUESTIONS = [
     difficulty: "Hard",
     title: "User Sessionization Analysis",
     scenario: "analytics",
-    description: "Sessionize page views for user 1. A new session starts if the inactivity gap between consecutive page views is greater than 30 seconds. Return the page views with a column `is_new_session` (1 if new session, 0 otherwise) based on lag comparison of `view_timestamp`. Hint: In SQLite, you can use `(julianday(view_timestamp) - julianday(LAG(view_timestamp) OVER (ORDER BY view_timestamp ASC))) * 86400 > 30`.",
-    solutionSql: "WITH LaggedViews AS (SELECT page_path, view_timestamp, LAG(view_timestamp) OVER (ORDER BY view_timestamp ASC) AS prev_timestamp FROM page_views WHERE user_id = 1) SELECT page_path, view_timestamp, CASE WHEN prev_timestamp IS NULL OR (julianday(view_timestamp) - julianday(prev_timestamp)) * 86400 > 30 THEN 1 ELSE 0 END AS is_new_session FROM LaggedViews;",
+    description: "Sessionize page views for user 1. A new session starts if the inactivity gap between consecutive page views is greater than 30 seconds. Return the page views with a column `is_new_session` (1 if new session, 0 otherwise) based on lag comparison of `view_timestamp`. Hint: In MySQL, you can use `TIMESTAMPDIFF(SECOND, prev_timestamp, view_timestamp) > 30`.",
+    solutionSql: "WITH LaggedViews AS (SELECT page_path, view_timestamp, LAG(view_timestamp) OVER (ORDER BY view_timestamp ASC) AS prev_timestamp FROM page_views WHERE user_id = 1) SELECT page_path, view_timestamp, CASE WHEN prev_timestamp IS NULL OR TIMESTAMPDIFF(SECOND, prev_timestamp, view_timestamp) > 30 THEN 1 ELSE 0 END AS is_new_session FROM LaggedViews;",
     ordered: true
   },
   {
@@ -1564,8 +1564,8 @@ const QUESTIONS = [
     difficulty: "Hard",
     title: "Customer Lifetime Value (LTV) Cohorts",
     scenario: "ecommerce",
-    description: "Calculate Customer Lifetime Value (LTV) by grouping customers by their registration month (cohort) and dividing the total spending of that cohort by the number of customers in the cohort. Return `signup_cohort`, `customer_count`, `total_revenue`, and `ltv`. Sort by signup cohort.",
-    solutionSql: "WITH CustSpend AS (SELECT c.customer_id, strftime('%Y-%m', c.signup_date) AS signup_cohort, COALESCE(SUM(o.total_amount), 0.00) AS total_spent FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id GROUP BY c.customer_id) SELECT signup_cohort, COUNT(customer_id) AS customer_count, SUM(total_spent) AS total_revenue, (SUM(total_spent) * 1.0 / COUNT(customer_id)) AS ltv FROM CustSpend GROUP BY signup_cohort ORDER BY signup_cohort ASC;",
+    description: "Calculate Customer Lifetime Value (LTV) by grouping customers by their registration month (cohort) and dividing the total spending of that cohort by the number of customers in the cohort. Return `signup_cohort`, `customer_count`, `total_revenue`, and `ltv`. Sort by signup cohort. Hint: In MySQL, use `DATE_FORMAT(signup_date, '%Y-%m')`.",
+    solutionSql: "WITH CustSpend AS (SELECT c.customer_id, DATE_FORMAT(c.signup_date, '%Y-%m') AS signup_cohort, COALESCE(SUM(o.total_amount), 0.00) AS total_spent FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id GROUP BY c.customer_id) SELECT signup_cohort, COUNT(customer_id) AS customer_count, SUM(total_spent) AS total_revenue, (SUM(total_spent) * 1.0 / COUNT(customer_id)) AS ltv FROM CustSpend GROUP BY signup_cohort ORDER BY signup_cohort ASC;",
     ordered: true
   },
   {
@@ -1574,8 +1574,8 @@ const QUESTIONS = [
     difficulty: "Hard",
     title: "Gaps and Islands Streak Analysis",
     scenario: "analytics",
-    description: "Identify consecutive successful login days for user 1. For each login, assign a 'streak group' by subtracting the row number of the login from the login date day-number (so consecutive days end up with the same group ID). Return `user_id`, `login_date`, and the difference as `streak_group`. Hint: In SQLite, you can use `date(login_timestamp, '-' || ROW_NUMBER() OVER (ORDER BY login_timestamp ASC) || ' days') AS streak_group` (grouping logins by date first).",
-    solutionSql: "WITH UniqueLogins AS (SELECT DISTINCT user_id, strftime('%Y-%m-%d', login_timestamp) AS login_date FROM logins WHERE user_id = 1 AND success = 1), RankedLogins AS (SELECT user_id, login_date, ROW_NUMBER() OVER (ORDER BY login_date ASC) AS rn FROM UniqueLogins) SELECT user_id, login_date, date(login_date, '-' || rn || ' day') AS streak_group FROM RankedLogins;",
+    description: "Identify consecutive successful login days for user 1. For each login, assign a 'streak group' by subtracting the row number of the login from the login date day-number (so consecutive days end up with the same group ID). Return `user_id`, `login_date`, and the difference as `streak_group`. Hint: In MySQL, you can use `DATE_SUB(login_date, INTERVAL rn DAY) AS streak_group` (grouping logins by date first).",
+    solutionSql: "WITH UniqueLogins AS (SELECT DISTINCT user_id, DATE(login_timestamp) AS login_date FROM logins WHERE user_id = 1 AND success = 1), RankedLogins AS (SELECT user_id, login_date, ROW_NUMBER() OVER (ORDER BY login_date ASC) AS rn FROM UniqueLogins) SELECT user_id, login_date, DATE_SUB(login_date, INTERVAL rn DAY) AS streak_group FROM RankedLogins;",
     ordered: true
   },
   {
@@ -1594,10 +1594,10 @@ const QUESTIONS = [
     difficulty: "Hard",
     title: "Peak Hourly Activity Share",
     scenario: "analytics",
-    description: "Determine the peak transaction hours of the day. Extract the hour of the day (0-23) from the event timestamp. Return the hour as `event_hour`, count of events in that hour as `event_count`, and percentage share of total events as `pct_share`. Sort by event count descending. Hint: In SQLite, `strftime('%H', event_timestamp)` gets the hour.",
-    solutionSql: "WITH HourlyCounts AS (SELECT CAST(strftime('%H', event_timestamp) AS INTEGER) AS event_hour, COUNT(*) AS hourly_count FROM events GROUP BY event_hour), TotalEvents AS (SELECT COUNT(*) AS total_count FROM events) SELECT hc.event_hour, hc.hourly_count AS event_count, (hc.hourly_count * 100.0 / te.total_count) AS pct_share FROM HourlyCounts hc CROSS JOIN TotalEvents te ORDER BY event_count DESC;",
+    description: "Determine the peak transaction hours of the day. Extract the hour of the day (0-23) from the event timestamp. Return the hour as `event_hour`, count of events in that hour as `event_count`, and percentage share of total events as `pct_share`. Sort by event count descending. Hint: In MySQL, `HOUR(event_timestamp)` gets the hour.",
+    solutionSql: "WITH HourlyCounts AS (SELECT HOUR(event_timestamp) AS event_hour, COUNT(*) AS hourly_count FROM events GROUP BY event_hour), TotalEvents AS (SELECT COUNT(*) AS total_count FROM events) SELECT hc.event_hour, hc.hourly_count AS event_count, (hc.hourly_count * 100.0 / te.total_count) AS pct_share FROM HourlyCounts hc CROSS JOIN TotalEvents te ORDER BY event_count DESC;",
     ordered: true
-  }
+  },
 ];
 
 // Exporting data for use in script tags or ES modules
